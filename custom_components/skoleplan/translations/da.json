@@ -1,0 +1,50 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "SkolePlan",
+        "description": "Log ind med det samme brugernavn og den samme adgangskode som på SkolePlan-hjemmesiden. Adressen er skolens SkolePlan-adresse, fx https://minskole.skoleplan.skoleit.dk",
+        "data": {
+          "name": "Navn på kalenderen",
+          "url": "Skolens SkolePlan-adresse",
+          "username": "Brugernavn",
+          "password": "Adgangskode"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Log ind igen",
+        "description": "SkolePlan afviste login. Skriv adgangskoden igen.",
+        "data": {
+          "password": "Adgangskode"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Forkert brugernavn eller adgangskode",
+      "cannot_connect": "Kunne ikke hente skemaet fra SkolePlan"
+    },
+    "abort": {
+      "already_configured": "Denne konto er allerede sat op",
+      "reauth_successful": "Login opdateret"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Hvad skal vises",
+        "description": "Vælg hvilke typer fra skemaet, der kommer med i kalenderen.",
+        "data": {
+          "categories": "Kategorier",
+          "weeks": "Antal uger der hentes (fra denne uge)"
+        }
+      },
+      "fag": {
+        "title": "Fag",
+        "description": "Vælg hvilke fag og hold der vises. Nye fag vises automatisk.",
+        "data": {
+          "show_groups": "Vis disse fag"
+        }
+      }
+    }
+  }
+}

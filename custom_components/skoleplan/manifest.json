@@ -1,0 +1,12 @@
+{
+  "domain": "skoleplan",
+  "name": "SkolePlan (SkoleIT)",
+  "codeowners": ["@Borgen83"],
+  "config_flow": true,
+  "documentation": "https://github.com/Borgen83/ha-skoleplan",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/Borgen83/ha-skoleplan/issues",
+  "requirements": [],
+  "version": "0.3.0"
+}

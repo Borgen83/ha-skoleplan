@@ -1,0 +1,50 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "SkolePlan",
+        "description": "Sign in with the same username and password as on the SkolePlan website. The address is the school's SkolePlan address, e.g. https://myschool.skoleplan.skoleit.dk",
+        "data": {
+          "name": "Calendar name",
+          "url": "School SkolePlan address",
+          "username": "Username",
+          "password": "Password"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Sign in again",
+        "description": "SkolePlan rejected the login. Enter the password again.",
+        "data": {
+          "password": "Password"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Wrong username or password",
+      "cannot_connect": "Could not fetch the schedule from SkolePlan"
+    },
+    "abort": {
+      "already_configured": "This account is already configured",
+      "reauth_successful": "Login updated"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "What to show",
+        "description": "Choose which kinds of schedule items appear in the calendar.",
+        "data": {
+          "categories": "Categories",
+          "weeks": "Weeks to fetch (from this week)"
+        }
+      },
+      "fag": {
+        "title": "Subjects",
+        "description": "Choose which subjects and classes to show. New subjects are shown automatically.",
+        "data": {
+          "show_groups": "Show these subjects"
+        }
+      }
+    }
+  }
+}
