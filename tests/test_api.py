@@ -35,7 +35,7 @@ class FakeSession:
         s.pw_ok = pw_ok; s.posts = []
     def get(s, url, allow_redirects=True):
         if url.endswith('/Login.aspx'):
-            return Resp(url, '<input type="hidden" name="__VIEWSTATE" value="login-vs" /><input type="hidden" name="__EVENTVALIDATION" value="e" />')
+            return Resp(url, '<input type="hidden" name="__VIEWSTATE" value="login-vs" /><input type="hidden" name="__EVENTVALIDATION" value="e" /><input name="ctl00$OfflineContent1$iSprog" type="text" id="x" value="/gfx/flag-uk.png" /><input id="p" name="ctl00$OfflineContent1$tbPassword" type="password">')
         if not s.logged:
             return Resp(url.replace('FSkema.aspx','Logoff.aspx?accessDenied=1'), 'nope')
         return Resp(url, week_page(s.monday))
@@ -44,9 +44,10 @@ class FakeSession:
         s.posts.append(dict(data))
         if url.endswith('/Login.aspx'):
             assert data['__VIEWSTATE'] == 'login-vs'
-            if data[api.PASS_FIELD] == s.pw_ok and data[api.USER_FIELD] == 'far':
+            st = json.loads(data.get(api.PASS_STATE) or '{}')
+            if st.get('validationText') == s.pw_ok and data[api.USER_FIELD] == 'far' and data.get('ctl00$OfflineContent1$iSprog') == '/gfx/flag-uk.png':
                 s.logged = True; return Resp(url.replace('Login.aspx','Forside.aspx'), 'ok')
-            return Resp(url, 'login igen')
+            return Resp(url, 'login igen <input name="ctl00$OfflineContent1$tbPassword" type="password">')
         assert data['__EVENTTARGET'] == api.SCHEDULER
         assert data['__VIEWSTATE'] == f'vs&{s.monday}', data['__VIEWSTATE']
         cmd = json.loads(data['__EVENTARGUMENT'])['Command']

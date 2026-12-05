@@ -15,6 +15,8 @@ SCHEDULER = "ctl00$FSiteContent$ElevSkema$RadScheduler1"
 USER_FIELD = "ctl00$OfflineContent1$tbBrugernavn"
 PASS_FIELD = "ctl00$OfflineContent1$tbPassword"
 LOGIN_BTN = "ctl00$OfflineContent1$btnLogin"
+USER_STATE = "ctl00_OfflineContent1_tbBrugernavn_ClientState"
+PASS_STATE = "ctl00_OfflineContent1_tbPassword_ClientState"
 
 _INPUT_RE = re.compile(r"<input\b[^>]*>", re.IGNORECASE)
 _ATTR_RE = re.compile(r'(\w[\w:-]*)\s*=\s*"([^"]*)"')
@@ -165,19 +167,29 @@ class SkolePlanClient:
     async def login(self) -> None:
         _, page = await self._get(LOGIN_PATH)
         data = hidden_fields(page)
-        state = json.dumps({
-            "enabled": True, "emptyMessage": "", "validationText": self._user,
-            "valueAsString": self._user, "lastSetTextBoxValue": self._user,
-        })
+        # Øvrige tekstfelter på siden (fx sprogvalg) sendes med, som browseren gør.
+        for tag in _INPUT_RE.findall(page):
+            attrs = {k.lower(): v for k, v in _ATTR_RE.findall(tag)}
+            if attrs.get("type", "").lower() == "text" and attrs.get("name") and attrs["name"] not in (USER_FIELD, PASS_FIELD):
+                data.setdefault(attrs["name"], html.unescape(attrs.get("value", "")))
+
+        def state(value: str, empty: str) -> str:
+            # Telerik-tekstfelterne læses fra ClientState på serveren. Browseren udfylder det ved indtastning.
+            return json.dumps({
+                "enabled": True, "emptyMessage": empty, "validationText": value,
+                "valueAsString": value, "lastSetTextBoxValue": value,
+            }, separators=(",", ":"))
+
         data.update({
-            "__EVENTTARGET": "", "__EVENTARGUMENT": "",
+            "__EVENTTARGET": "", "__EVENTARGUMENT": "", "__LASTFOCUS": "",
             USER_FIELD: self._user,
-            "ctl00_OfflineContent1_tbBrugernavn_ClientState": state,
+            USER_STATE: state(self._user, ""),
             PASS_FIELD: self._pw,
+            PASS_STATE: state(self._pw, "Password"),
             LOGIN_BTN: "Log ind",
         })
-        url, _ = await self._post(LOGIN_PATH, data)
-        if "login.aspx" in url.lower():
+        url, out = await self._post(LOGIN_PATH, data)
+        if "login.aspx" in url.lower() and PASS_FIELD in out:
             raise SkolePlanAuthError("Login afvist")
 
     async def _skema(self) -> str:
