@@ -25,3 +25,20 @@ CATEGORY_LABELS = {
     "aarsplan": "Årsplan: arrangementer, ture og prøver",
     "ferie": "Årsplan: ferier og helligdage",
 }
+
+# Kalendere, der kan vælges ved opsætning
+CONF_CALENDARS = "calendars"
+CAL_SKEMA = "skema"
+CAL_AARSPLAN = "aarsplan"
+CALENDAR_LABELS = {
+    CAL_SKEMA: "Skema (ugeskema: lektioner, aktiviteter, dagsprogram)",
+    CAL_AARSPLAN: "Årsplan (arrangementer, ture, prøver, ferier)",
+}
+DEFAULT_CALENDARS = [CAL_SKEMA, CAL_AARSPLAN]
+AARSPLAN_CATEGORIES = ["aarsplan", "ferie"]
+SKEMA_CATEGORIES = ["lektion", "begivenhed", "moede", "maaltid", "rengoering", "stilletid", "aften"]
+
+
+def enabled_calendars(entry) -> list[str]:
+    """Valgte kalendere: indstillinger først, ellers valget ved opsætning."""
+    return list(entry.options.get(CONF_CALENDARS, entry.data.get(CONF_CALENDARS, DEFAULT_CALENDARS)))

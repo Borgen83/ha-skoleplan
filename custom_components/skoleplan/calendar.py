@@ -1,4 +1,4 @@
-"""Kalender-entity for SkolePlan."""
+"""Kalendere for SkolePlan: ugeskemaet og skoleårets årsplan hver for sig."""
 from __future__ import annotations
 
 from datetime import date, datetime, timedelta
@@ -7,52 +7,75 @@ from homeassistant.components.calendar import CalendarEntity, CalendarEvent
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_NAME
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
 from . import SkolePlanCoordinator
 from .api import Lesson, _norm
-from .const import CATEGORY_LABELS, CONF_CATEGORIES, CONF_HIDE_GROUPS, DEFAULT_CATEGORIES, DEFAULT_NAME, DOMAIN
+from .const import (
+    AARSPLAN_CATEGORIES, CAL_AARSPLAN, CAL_SKEMA, CATEGORY_LABELS, CONF_CATEGORIES, CONF_HIDE_GROUPS,
+    DEFAULT_CATEGORIES, DEFAULT_NAME, DOMAIN, enabled_calendars,
+)
+
+# Skemaet beholder det oprindelige unique_id, så entity_id ikke ændrer sig ved opdatering.
+UNIQUE = {CAL_SKEMA: "calendar", CAL_AARSPLAN: "aarsplan"}
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback) -> None:
-    async_add_entities([SkolePlanCalendar(hass.data[DOMAIN][entry.entry_id], entry)])
+    coordinator = hass.data[DOMAIN][entry.entry_id]
+    wanted = enabled_calendars(entry)
+    # Fjern kalendere, der er fravalgt, så de ikke hænger som "utilgængelige".
+    reg = er.async_get(hass)
+    for kind, suffix in UNIQUE.items():
+        if kind not in wanted:
+            eid = reg.async_get_entity_id("calendar", DOMAIN, f"{entry.entry_id}_{suffix}")
+            if eid:
+                reg.async_remove(eid)
+    async_add_entities([SkolePlanCalendar(coordinator, entry, kind) for kind in UNIQUE if kind in wanted])
 
 
-def _aware(x: datetime | date, end: bool = False) -> datetime:
+def _aware(x: datetime | date) -> datetime:
     if isinstance(x, datetime):
         return x
     return dt_util.start_of_local_day(x)
 
 
 class SkolePlanCalendar(CoordinatorEntity[SkolePlanCoordinator], CalendarEntity):
-    """Elevens skema som kalender."""
+    """Skema eller årsplan som kalender."""
 
-    _attr_icon = "mdi:school"
-
-    def __init__(self, coordinator: SkolePlanCoordinator, entry: ConfigEntry) -> None:
+    def __init__(self, coordinator: SkolePlanCoordinator, entry: ConfigEntry, kind: str) -> None:
         super().__init__(coordinator)
         self._entry = entry
-        self._attr_name = entry.data.get(CONF_NAME, DEFAULT_NAME)
-        self._attr_unique_id = f"{entry.entry_id}_calendar"
+        self._kind = kind
+        base = entry.data.get(CONF_NAME, DEFAULT_NAME)
+        self._attr_name = base if kind == CAL_SKEMA else f"{base} årsplan"
+        self._attr_icon = "mdi:school" if kind == CAL_SKEMA else "mdi:calendar-star"
+        self._attr_unique_id = f"{entry.entry_id}_{UNIQUE[kind]}"
+
+    def _cats(self) -> set[str]:
+        return set(self._entry.options.get(CONF_CATEGORIES, DEFAULT_CATEGORIES))
 
     def _events(self) -> list[CalendarEvent]:
-        o = self._entry.options
-        cats = set(o.get(CONF_CATEGORIES, DEFAULT_CATEGORIES))
-        hide = set(o.get(CONF_HIDE_GROUPS, []))
+        cats = self._cats()
         data = self.coordinator.data or []
-        # Heldagsposter i skemaet står også i årsplanen. Vises årsplanen, springes skemaets kopi over.
+        if self._kind == CAL_AARSPLAN:
+            return [self._ev(x) for x in data if x.enhed == "Årsplan" and x.kategori in cats]
+
+        hide = set(self._entry.options.get(CONF_HIDE_GROUPS, []))
+        # Heldagsposter i skemaet står også i årsplanen. Er årsplan-kalenderen slået til, vises de kun dér.
         plan_days: set[tuple[date, str]] = set()
-        for x in data:
-            if x.enhed == "Årsplan" and x.kategori in cats and x.all_day:
-                d = x.start
-                while d < x.end:
-                    plan_days.add((d, _norm(x.summary)))
-                    d += timedelta(days=1)
+        if CAL_AARSPLAN in enabled_calendars(self._entry):
+            for x in data:
+                if x.enhed == "Årsplan" and x.all_day and x.kategori in cats & set(AARSPLAN_CATEGORIES):
+                    d = x.start
+                    while d < x.end:
+                        plan_days.add((d, _norm(x.summary)))
+                        d += timedelta(days=1)
         out = []
         for x in data:
-            if x.kategori not in cats:
+            if x.enhed == "Årsplan" or x.kategori not in cats:
                 continue
             if x.kategori == "lektion" and x.gruppe in hide:
                 continue

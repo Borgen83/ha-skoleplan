@@ -16,8 +16,8 @@ from homeassistant.util import dt as dt_util
 
 from .api import SkolePlanAuthError, SkolePlanClient, SkolePlanError
 from .const import (
-    CATEGORY_LABELS, CONF_CATEGORIES, CONF_HIDE_GROUPS, CONF_URL, CONF_WEEKS, DEFAULT_CATEGORIES, DEFAULT_NAME,
-    DEFAULT_WEEKS, DOMAIN,
+    CAL_SKEMA, CALENDAR_LABELS, CATEGORY_LABELS, CONF_CALENDARS, CONF_CATEGORIES, CONF_HIDE_GROUPS, CONF_URL,
+    CONF_WEEKS, DEFAULT_CATEGORIES, DEFAULT_CALENDARS, DEFAULT_NAME, DEFAULT_WEEKS, DOMAIN, enabled_calendars,
 )
 
 
@@ -34,12 +34,23 @@ async def _validate(hass, url: str, user: str, pw: str) -> str | None:
     return None
 
 
+def _calendar_selector() -> selector.SelectSelector:
+    return selector.SelectSelector(
+        selector.SelectSelectorConfig(
+            options=[selector.SelectOptionDict(value=k, label=v) for k, v in CALENDAR_LABELS.items()],
+            multiple=True, mode=selector.SelectSelectorMode.LIST,
+        )
+    )
+
+
 class SkolePlanConfigFlow(ConfigFlow, domain=DOMAIN):
     VERSION = 1
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         errors: dict[str, str] = {}
-        if user_input is not None:
+        if user_input is not None and not user_input.get(CONF_CALENDARS):
+            errors[CONF_CALENDARS] = "no_calendar"
+        elif user_input is not None:
             url = user_input[CONF_URL].strip().rstrip("/")
             if not url.startswith("http"):
                 url = "https://" + url
@@ -55,7 +66,10 @@ class SkolePlanConfigFlow(ConfigFlow, domain=DOMAIN):
             vol.Required(CONF_URL): str,
             vol.Required(CONF_USERNAME): str,
             vol.Required(CONF_PASSWORD): selector.TextSelector(selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)),
+            vol.Required(CONF_CALENDARS, default=DEFAULT_CALENDARS): _calendar_selector(),
         })
+        if user_input is not None:
+            schema = self.add_suggested_values_to_schema(schema, {k: v for k, v in user_input.items() if k != CONF_PASSWORD})
         return self.async_show_form(step_id="user", data_schema=schema, errors=errors)
 
     async def async_step_reauth(self, entry_data: Mapping[str, Any]) -> ConfigFlowResult:
@@ -92,17 +106,23 @@ class SkolePlanOptionsFlow(OptionsFlow):
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         o = self.config_entry.options
-        if user_input is not None:
+        errors: dict[str, str] = {}
+        if user_input is not None and not user_input.get(CONF_CALENDARS):
+            errors[CONF_CALENDARS] = "no_calendar"
+        elif user_input is not None:
+            cals = user_input[CONF_CALENDARS]
             self._data = {
-                CONF_CATEGORIES: user_input[CONF_CATEGORIES],
+                CONF_CALENDARS: cals,
+                CONF_CATEGORIES: list(user_input.get(CONF_CATEGORIES, [])),
                 CONF_WEEKS: int(user_input[CONF_WEEKS]),
                 CONF_HIDE_GROUPS: o.get(CONF_HIDE_GROUPS, []),
             }
-            if "lektion" in user_input[CONF_CATEGORIES] and self._groups():
+            if CAL_SKEMA in cals and "lektion" in self._data[CONF_CATEGORIES] and self._groups():
                 return await self.async_step_fag()
             return self.async_create_entry(data=self._data)
         schema = vol.Schema({
-            vol.Required(CONF_CATEGORIES, default=o.get(CONF_CATEGORIES, DEFAULT_CATEGORIES)): selector.SelectSelector(
+            vol.Required(CONF_CALENDARS, default=enabled_calendars(self.config_entry)): _calendar_selector(),
+            vol.Optional(CONF_CATEGORIES, default=o.get(CONF_CATEGORIES, DEFAULT_CATEGORIES)): selector.SelectSelector(
                 selector.SelectSelectorConfig(
                     options=[selector.SelectOptionDict(value=k, label=v) for k, v in CATEGORY_LABELS.items()],
                     multiple=True, mode=selector.SelectSelectorMode.LIST,
@@ -112,7 +132,7 @@ class SkolePlanOptionsFlow(OptionsFlow):
                 selector.NumberSelectorConfig(min=1, max=8, step=1, mode=selector.NumberSelectorMode.BOX)
             ),
         })
-        return self.async_show_form(step_id="init", data_schema=schema)
+        return self.async_show_form(step_id="init", data_schema=schema, errors=errors)
 
     def _groups(self) -> dict[str, str]:
         coord = self.hass.data.get(DOMAIN, {}).get(self.config_entry.entry_id)

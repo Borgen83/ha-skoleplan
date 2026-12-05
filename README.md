@@ -9,7 +9,9 @@ Henter en elevs skema fra **SkolePlan** (SkoleIT), som bruges af mange efterskol
 - Logger ind med brugernavn og adgangskode (samme som på skolens SkolePlan-side).
 - Henter skemaet for denne uge og et valgfrit antal uger frem (standard 3). Opdaterer hver anden time.
 - Henter skoleårets **årsplan** (begge halvår) to gange i døgnet: ture, arrangementer, prøver, ferier og helligdage.
-- Laver én kalender-entity, fx `calendar.skoleplan`.
+- Laver op til to kalendere, som du vælger ved opsætningen:
+  - **Skema**, fx `calendar.elevens_skoleplan`: ugeskemaet med lektioner, aktiviteter og dagsprogram.
+  - **Årsplan**, fx `calendar.elevens_skoleplan_arsplan`: arrangementer, ture, prøver, ferier og helligdage.
 - Du vælger, hvad der vises (se *Valg* nedenfor), helt ned til enkelte fag.
 - Husker hentede uger, så kalenderen stadig virker, hvis SkolePlan er nede.
 - Beder om adgangskoden igen i HA, hvis login bliver afvist.
@@ -35,12 +37,15 @@ Kopiér mappen `custom_components/skoleplan` til `/config/custom_components/` og
 | Navn på kalenderen | `Elevens skoleplan` |
 | Skolens SkolePlan-adresse | `https://minskole.skoleplan.skoleit.dk` |
 | Brugernavn / adgangskode | Som på SkolePlan-hjemmesiden |
+| Kalendere der oprettes | Skema, Årsplan eller begge |
 
 ## Valg
 
 Under **Konfigurer** på integrationen:
 
-**1. Kategorier.** Integrationen sorterer hver post i skemaet ud fra SkolePlans type og titlen:
+**1. Kalendere og kategorier.** Her kan du slå skema- og årsplan-kalenderen til og fra. En fravalgt kalender fjernes fra Home Assistant. Integrationen sorterer hver post i skemaet ud fra SkolePlans type og titlen:
+
+Kategorierne "Årsplan: …" bestemmer, hvad årsplan-kalenderen viser. Resten bestemmer, hvad skema-kalenderen viser.
 
 | Kategori | Eksempler | Standard |
 |---|---|---|
@@ -65,7 +70,7 @@ Antal uger der hentes vælges også her (1–8, standard 3).
 - Samme titel på flere dage i træk bliver én begivenhed over flere dage (fx *Efterårsferie* 12.–15. oktober).
 - Står der et tidsrum i titlen (*Forældredag kl.17-20*), bliver begivenheden lagt på det tidspunkt.
 - Linjer under en titel, der er en detalje (*kl.19-21*, *Afrejse ca. kl 14.*, *Hjemkomst …*), kommer med i beskrivelsen. Andre linjer bliver egne begivenheder.
-- Ture, der både står i årsplanen og som heldagspost i skemaet, vises kun én gang.
+- Ture, der både står i årsplanen og som heldagspost i skemaet, vises kun i årsplan-kalenderen, når den er slået til.
 
 Hver begivenhed får kategorien som beskrivelse, og kalenderens tilstand har attributten `kategori` for den næste begivenhed.
 
@@ -89,4 +94,4 @@ Testen kører login, ugeskift og parsing mod en efterligning af SkolePlan-siden.
 
 ## Licens
 
-MIT. Projektet er ikke tilknyttet SkoleIT.
+MIT. Projektet er ikke tilknyttet SkoleIT. Ikonet er tegnet til dette projekt og er ikke SkoleIT's logo.

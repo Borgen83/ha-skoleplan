@@ -8,7 +8,11 @@
           "name": "Navn på kalenderen",
           "url": "Skolens SkolePlan-adresse",
           "username": "Brugernavn",
-          "password": "Adgangskode"
+          "password": "Adgangskode",
+          "calendars": "Kalendere der oprettes"
+        },
+        "data_description": {
+          "calendars": "Skema og årsplan bliver to separate kalendere. Valget kan ændres senere under Konfigurer."
         }
       },
       "reauth_confirm": {
@@ -21,7 +25,8 @@
     },
     "error": {
       "invalid_auth": "Forkert brugernavn eller adgangskode",
-      "cannot_connect": "Kunne ikke hente skemaet fra SkolePlan"
+      "cannot_connect": "Kunne ikke hente skemaet fra SkolePlan",
+      "no_calendar": "Vælg mindst én kalender"
     },
     "abort": {
       "already_configured": "Denne konto er allerede sat op",
@@ -32,10 +37,11 @@
     "step": {
       "init": {
         "title": "Hvad skal vises",
-        "description": "Vælg hvilke typer fra skemaet, der kommer med i kalenderen.",
+        "description": "Vælg hvilke kalendere der findes, og hvad de viser. Kategorierne \"Årsplan: …\" gælder årsplan-kalenderen, resten gælder skemaet.",
         "data": {
           "categories": "Kategorier",
-          "weeks": "Antal uger der hentes (fra denne uge)"
+          "weeks": "Antal uger der hentes (fra denne uge)",
+          "calendars": "Kalendere"
         }
       },
       "fag": {
@@ -45,6 +51,9 @@
           "show_groups": "Vis disse fag"
         }
       }
+    },
+    "error": {
+      "no_calendar": "Vælg mindst én kalender"
     }
   }
 }

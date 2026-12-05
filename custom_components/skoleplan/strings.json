@@ -8,7 +8,11 @@
           "name": "Calendar name",
           "url": "School SkolePlan address",
           "username": "Username",
-          "password": "Password"
+          "password": "Password",
+          "calendars": "Calendars to create"
+        },
+        "data_description": {
+          "calendars": "Schedule and year plan become two separate calendars. You can change this later under Configure."
         }
       },
       "reauth_confirm": {
@@ -21,7 +25,8 @@
     },
     "error": {
       "invalid_auth": "Wrong username or password",
-      "cannot_connect": "Could not fetch the schedule from SkolePlan"
+      "cannot_connect": "Could not fetch the schedule from SkolePlan",
+      "no_calendar": "Choose at least one calendar"
     },
     "abort": {
       "already_configured": "This account is already configured",
@@ -32,10 +37,11 @@
     "step": {
       "init": {
         "title": "What to show",
-        "description": "Choose which kinds of schedule items appear in the calendar.",
+        "description": "Choose which calendars exist and what they show. The \"Årsplan: …\" categories apply to the year-plan calendar, the rest to the schedule.",
         "data": {
           "categories": "Categories",
-          "weeks": "Weeks to fetch (from this week)"
+          "weeks": "Weeks to fetch (from this week)",
+          "calendars": "Calendars"
         }
       },
       "fag": {
@@ -45,6 +51,9 @@
           "show_groups": "Show these subjects"
         }
       }
+    },
+    "error": {
+      "no_calendar": "Choose at least one calendar"
     }
   }
 }

@@ -16,7 +16,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from homeassistant.util import dt as dt_util
 
 from .api import Lesson, SkolePlanAuthError, SkolePlanClient, SkolePlanError, classify, group_labels
-from .const import AARSPLAN_HOURS, CONF_URL, CONF_WEEKS, DEFAULT_WEEKS, DOMAIN, UPDATE_HOURS
+from .const import AARSPLAN_HOURS, CAL_AARSPLAN, CAL_SKEMA, CONF_URL, CONF_WEEKS, DEFAULT_WEEKS, DOMAIN, UPDATE_HOURS, enabled_calendars
 
 _LOGGER = logging.getLogger(__name__)
 PLATFORMS = [Platform.CALENDAR]
@@ -87,30 +87,33 @@ class SkolePlanCoordinator(DataUpdateCoordinator[list[Lesson]]):
         now = dt_util.now()
         today = now.date()
         weeks = int(self.entry.options.get(CONF_WEEKS, DEFAULT_WEEKS))
-        try:
-            items, first, last = await self.client.fetch(weeks, today)
-        except SkolePlanAuthError as err:
-            raise ConfigEntryAuthFailed(str(err)) from err
-        except (SkolePlanError, aiohttp.ClientError, TimeoutError) as err:
-            if self._cache or self._aarsplan:
-                _LOGGER.warning("SkolePlan kunne ikke opdateres, viser gemt skema: %s", err)
-                return self._all()
-            raise UpdateFailed(str(err)) from err
+        cals = enabled_calendars(self.entry)
+        if CAL_SKEMA in cals:
+            try:
+                items, first, last = await self.client.fetch(weeks, today)
+            except SkolePlanAuthError as err:
+                raise ConfigEntryAuthFailed(str(err)) from err
+            except (SkolePlanError, aiohttp.ClientError, TimeoutError) as err:
+                if self._cache or self._aarsplan:
+                    _LOGGER.warning("SkolePlan kunne ikke opdateres, viser gemt skema: %s", err)
+                    return self._all()
+                raise UpdateFailed(str(err)) from err
 
-        def day(v: str) -> date:
-            return date.fromisoformat(v[:10])
+            def day(v: str) -> date:
+                return date.fromisoformat(v[:10])
 
-        # Erstat de hentede uger helt (aflyste timer forsvinder), behold ældre uger et stykke tid.
-        cutoff = today - timedelta(days=KEEP_DAYS)
-        self._cache = {
-            k: v for k, v in self._cache.items()
-            if not (first <= day(v["start"]) <= last) and day(v["start"]) >= cutoff
-        }
-        for x in items:
-            self._cache[x.uid] = self._dump(x)
+            # Erstat de hentede uger helt (aflyste timer forsvinder), behold ældre uger et stykke tid.
+            cutoff = today - timedelta(days=KEEP_DAYS)
+            self._cache = {
+                k: v for k, v in self._cache.items()
+                if not (first <= day(v["start"]) <= last) and day(v["start"]) >= cutoff
+            }
+            for x in items:
+                self._cache[x.uid] = self._dump(x)
 
         # Årsplanen ændrer sig sjældent: hent den højst hver 12. time.
-        if not self._aarsplan_at or now - self._aarsplan_at > timedelta(hours=AARSPLAN_HOURS):
+        due = not self._aarsplan_at or now - self._aarsplan_at > timedelta(hours=AARSPLAN_HOURS)
+        if CAL_AARSPLAN in cals and (due or not self._aarsplan):
             try:
                 plan = await self.client.fetch_aarsplan(today)
                 self._aarsplan = {x.uid: self._dump(x) for x in plan}
@@ -118,6 +121,8 @@ class SkolePlanCoordinator(DataUpdateCoordinator[list[Lesson]]):
             except SkolePlanAuthError as err:
                 raise ConfigEntryAuthFailed(str(err)) from err
             except (SkolePlanError, aiohttp.ClientError, TimeoutError) as err:
+                if CAL_SKEMA not in cals and not self._aarsplan:
+                    raise UpdateFailed(str(err)) from err
                 _LOGGER.warning("Årsplanen kunne ikke hentes, bruger den gemte: %s", err)
         await self._save()
         return self._all()
