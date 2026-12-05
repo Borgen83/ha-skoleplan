@@ -11,7 +11,6 @@ from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResu
 from homeassistant.const import CONF_NAME, CONF_PASSWORD, CONF_USERNAME
 from homeassistant.core import callback
 from homeassistant.helpers import selector
-from homeassistant.helpers.aiohttp_client import async_create_clientsession
 from homeassistant.util import dt as dt_util
 
 from .api import SkolePlanAuthError, SkolePlanClient, SkolePlanError
@@ -22,7 +21,8 @@ from .const import (
 
 
 async def _validate(hass, url: str, user: str, pw: str) -> str | None:
-    session = async_create_clientsession(hass, auto_cleanup=False, cookie_jar=aiohttp.CookieJar())
+    # Egen kortlivet session med egen cookie-jar, så HA's fælles session ikke lukkes.
+    session = aiohttp.ClientSession(cookie_jar=aiohttp.CookieJar())
     try:
         await SkolePlanClient(session, url, user, pw).fetch(1, dt_util.now().date())
     except SkolePlanAuthError:
